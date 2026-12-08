@@ -1,0 +1,463 @@
+[
+  {
+    "player": "Learner",
+    "color": "white",
+    "accuracy": 88.2,
+    "counts": {
+      "best": 8,
+      "good": 10,
+      "inaccuracy": 2
+    },
+    "themes": {
+      "advantage": 1,
+      "hangingPiece": 1
+    },
+    "moves": [
+      {
+        "ply": 0,
+        "number": "1.",
+        "san": "e4",
+        "uci": "e2e4",
+        "fen_before": "rnbqkbnr/pppppppp/8/8/8/8/PPPPPPPP/RNBQKBNR w KQkq - 0 1",
+        "eval_before": 10,
+        "eval_after": 40,
+        "class": "best",
+        "best_san": "Nc3",
+        "best_line": [
+          "Nc3",
+          "d5",
+          "d4",
+          "Nf6",
+          "Nf3",
+          "Nc6"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 2,
+        "number": "2.",
+        "san": "Nc3",
+        "uci": "b1c3",
+        "fen_before": "rnbqkbnr/ppp1pppp/8/3p4/4P3/8/PPPP1PPP/RNBQKBNR w KQkq - 0 2",
+        "eval_before": 44,
+        "eval_after": -7,
+        "class": "good",
+        "best_san": "exd5",
+        "best_line": [
+          "exd5",
+          "Nf6",
+          "Bb5+",
+          "Nbd7",
+          "Nc3",
+          "a6"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 4,
+        "number": "3.",
+        "san": "Nxd5",
+        "uci": "c3d5",
+        "fen_before": "rnbqkb1r/ppp1pppp/5n2/3p4/4P3/2N5/PPPP1PPP/R1BQKBNR w KQkq - 2 3",
+        "eval_before": 38,
+        "eval_after": -19,
+        "class": "good",
+        "best_san": "e5",
+        "best_line": [
+          "e5",
+          "Ne4",
+          "Nf3",
+          "Nc6",
+          "Bb5",
+          "Nxc3"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 6,
+        "number": "4.",
+        "san": "exd5",
+        "uci": "e4d5",
+        "fen_before": "rnbqkb1r/ppp1pppp/8/3n4/4P3/8/PPPP1PPP/R1BQKBNR w KQkq - 0 4",
+        "eval_before": 1,
+        "eval_after": 1,
+        "class": "best",
+        "best_san": "exd5",
+        "best_line": [
+          "exd5",
+          "Qxd5",
+          "d4",
+          "Nc6",
+          "Nf3",
+          "Bg4"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 8,
+        "number": "5.",
+        "san": "c4",
+        "uci": "c2c4",
+        "fen_before": "rnb1kb1r/ppp1pppp/8/3q4/8/8/PPPP1PPP/R1BQKBNR w KQkq - 0 5",
+        "eval_before": 1,
+        "eval_after": -20,
+        "class": "good",
+        "best_san": "Nf3",
+        "best_line": [
+          "Nf3",
+          "Nc6",
+          "d4",
+          "Bg4",
+          "Be3",
+          "e5"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 10,
+        "number": "6.",
+        "san": "g3",
+        "uci": "g2g3",
+        "fen_before": "rnb1kb1r/ppp1pppp/3q4/8/2P5/8/PP1P1PPP/R1BQKBNR w KQkq - 1 6",
+        "eval_before": -1,
+        "eval_after": -101,
+        "class": "good",
+        "best_san": "Nf3",
+        "best_line": [
+          "Nf3",
+          "Nc6",
+          "d4",
+          "e5",
+          "c5",
+          "Qd5"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 12,
+        "number": "7.",
+        "san": "f3",
+        "uci": "f2f3",
+        "fen_before": "r1b1kb1r/ppp1pppp/2nq4/8/2P5/6P1/PP1P1P1P/R1BQKBNR w KQkq - 1 7",
+        "eval_before": -96,
+        "eval_after": -153,
+        "class": "good",
+        "best_san": "Nf3",
+        "best_line": [
+          "Nf3",
+          "e5",
+          "d3",
+          "Be7",
+          "Be3",
+          "O-O"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 14,
+        "number": "8.",
+        "san": "Ne2",
+        "uci": "g1e2",
+        "fen_before": "r1b1kb1r/ppp2ppp/2nq4/4p3/2P5/5PP1/PP1P3P/R1BQKBNR w KQkq - 0 8",
+        "eval_before": -154,
+        "eval_after": -154,
+        "class": "best",
+        "best_san": "Ne2",
+        "best_line": [
+          "Ne2",
+          "Be7",
+          "Nc3",
+          "O-O",
+          "d3",
+          "Bf5"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 16,
+        "number": "9.",
+        "san": "f4",
+        "uci": "f3f4",
+        "fen_before": "r1b1kb1r/ppp2ppp/2n2q2/4p3/2P5/5PP1/PP1PN2P/R1BQKB1R w KQkq - 2 9",
+        "eval_before": -117,
+        "eval_after": -168,
+        "class": "good",
+        "best_san": "Nc3",
+        "best_line": [
+          "Nc3",
+          "Nd4",
+          "Bg2",
+          "Bf5",
+          "d3",
+          "Bc5"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 18,
+        "number": "10.",
+        "san": "fxe5",
+        "uci": "f4e5",
+        "fen_before": "r3kb1r/ppp2ppp/2n1bq2/4p3/2P2P2/6P1/PP1PN2P/R1BQKB1R w KQkq - 1 10",
+        "eval_before": -147,
+        "eval_after": -155,
+        "class": "best",
+        "best_san": "Qa4",
+        "best_line": [
+          "Qa4",
+          "exf4",
+          "Nxf4",
+          "Bc5",
+          "Qb5",
+          "Qe5+"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 20,
+        "number": "11.",
+        "san": "Nc3?!",
+        "uci": "e2c3",
+        "fen_before": "r3kb1r/ppp2ppp/4bq2/4n3/2P5/6P1/PP1PN2P/R1BQKB1R w KQkq - 0 11",
+        "eval_before": -156,
+        "eval_after": -344,
+        "class": "inaccuracy",
+        "best_san": "Nf4",
+        "best_line": [
+          "Nf4",
+          "O-O-O",
+          "Qb3",
+          "Bc5",
+          "Bg2",
+          "c6"
+        ],
+        "missed": [],
+        "allowed": [
+          "wins_material"
+        ],
+        "explanation": "Nc3 allows a combination that wins material. Better was Nf4."
+      },
+      {
+        "ply": 22,
+        "number": "12.",
+        "san": "Qxf3?!",
+        "uci": "d1f3",
+        "fen_before": "r3kb1r/ppp2ppp/4bq2/8/2P5/2N2nP1/PP1P3P/R1BQKB1R w KQkq - 2 12",
+        "eval_before": -369,
+        "eval_after": -1043,
+        "class": "inaccuracy",
+        "best_san": "Ke2",
+        "best_line": [
+          "Ke2",
+          "Nxh2",
+          "Ke1",
+          "Nf3+",
+          "Ke2",
+          "Bxc4+"
+        ],
+        "missed": [],
+        "allowed": [
+          "hanging_piece"
+        ],
+        "explanation": "Qxf3 leaves your queen on f3 hanging. Better was Ke2."
+      },
+      {
+        "ply": 24,
+        "number": "13.",
+        "san": "a4",
+        "uci": "a2a4",
+        "fen_before": "r3kb1r/ppp2ppp/4b3/8/2P5/2N2qP1/PP1P3P/R1B1KB1R w KQkq - 0 13",
+        "eval_before": -1053,
+        "eval_after": -1373,
+        "class": "good",
+        "best_san": "Rg1",
+        "best_line": [
+          "Rg1",
+          "Bc5",
+          "Rg2",
+          "Bxc4",
+          "Ne2",
+          "Rd8"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 26,
+        "number": "14.",
+        "san": "d4",
+        "uci": "d2d4",
+        "fen_before": "r3kb1r/ppp2ppp/4b3/8/P1P5/2N3P1/1P1P3P/R1B1KB1q w Qkq - 0 14",
+        "eval_before": -1373,
+        "eval_after": -1652,
+        "class": "good",
+        "best_san": "Nd5",
+        "best_line": [
+          "Nd5",
+          "Bd6",
+          "c5",
+          "Bxg3+",
+          "hxg3",
+          "Qxd5"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 28,
+        "number": "15.",
+        "san": "c5",
+        "uci": "c4c5",
+        "fen_before": "r3kb1r/ppp2ppp/8/8/P1PP4/2N3Pb/1P5P/R1B1KB1q w Qkq - 1 15",
+        "eval_before": -1707,
+        "eval_after": -1863,
+        "class": "good",
+        "best_san": "Kd2",
+        "best_line": [
+          "Kd2",
+          "Qxf1",
+          "Kc2",
+          "Qxc4",
+          "Bf4",
+          "Bf5+"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 30,
+        "number": "16.",
+        "san": "Kd2",
+        "uci": "e1d2",
+        "fen_before": "r3kb1r/ppp2ppp/8/2P5/P2P4/2N3Pb/1P5P/R1B1Kq2 w Qkq - 0 16",
+        "eval_before": -1986,
+        "eval_after": -1976,
+        "class": "best",
+        "best_san": "Kd2",
+        "best_line": [
+          "Kd2",
+          "O-O-O",
+          "Kc2",
+          "Rxd4",
+          "g4",
+          "Bxg4"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 32,
+        "number": "17.",
+        "san": "Nb5",
+        "uci": "c3b5",
+        "fen_before": "2kr1b1r/ppp2ppp/8/2P5/P2P4/2N3Pb/1P1K3P/R1B2q2 w - - 2 17",
+        "eval_before": -2010,
+        "eval_after": -2330,
+        "class": "best",
+        "best_san": "Nb5",
+        "best_line": [
+          "Nb5",
+          "Bxc5",
+          "g4",
+          "Bxg4",
+          "Kc3",
+          "Qe1+"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 34,
+        "number": "18.",
+        "san": "Rb1",
+        "uci": "a1b1",
+        "fen_before": "2kr3r/ppp2ppp/8/1Nb5/P2P4/6Pb/1P1K3P/R1B2q2 w - - 0 18",
+        "eval_before": -2594,
+        "eval_after": -30991,
+        "class": "good",
+        "best_san": "g4",
+        "best_line": [
+          "g4",
+          "Bxg4",
+          "Kc3",
+          "Qf3+",
+          "Be3",
+          "Qxe3+"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 36,
+        "number": "19.",
+        "san": "Ra1",
+        "uci": "b1a1",
+        "fen_before": "2kr3r/ppp2ppp/8/1Nb2b2/P2P4/6P1/1P1K3P/1RB2q2 w - - 2 19",
+        "eval_before": -30992,
+        "eval_after": -30997,
+        "class": "best",
+        "best_san": "Nxa7+",
+        "best_line": [
+          "Nxa7+",
+          "Kb8",
+          "Nc6+",
+          "bxc6",
+          "b3",
+          "Qf2+"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      },
+      {
+        "ply": 38,
+        "number": "20.",
+        "san": "Kd1",
+        "uci": "d2d1",
+        "fen_before": "2kr3r/ppp2ppp/8/1Nb2b2/P2P4/6P1/1P1K1q1P/R1B5 w - - 4 20",
+        "eval_before": -30998,
+        "eval_after": -30999,
+        "class": "best",
+        "best_san": "Kd1",
+        "best_line": [
+          "Kd1",
+          "Bc2#"
+        ],
+        "missed": [],
+        "allowed": [],
+        "explanation": ""
+      }
+    ],
+    "key_moments": [
+      10,
+      11
+    ],
+    "summary": "Accuracy 88.2%. 0 blunder(s), 0 mistake(s), 2 inaccuracy(ies). The theme that cost you most: hanging piece (1x)."
+  }
+]

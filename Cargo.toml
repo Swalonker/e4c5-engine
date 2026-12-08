@@ -1,0 +1,27 @@
+[package]
+name = "e4c5-engine"
+version = "0.1.0"
+edition = "2021"
+description = "A chess engine that plays to teach: adapts to your level, tests your weak spots and reviews your games."
+license = "MIT"
+readme = "README.md"
+
+[dependencies]
+serde = { version = "1.0.229", features = ["derive"] }
+serde_json = "1.0.157"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+panic = "abort"
+
+[profile.test]
+opt-level = 3
+
+[[bin]]
+name = "e4c5"
+path = "src/main.rs"
+
+[lib]
+crate-type = ["rlib", "cdylib"]

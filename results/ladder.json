@@ -1,0 +1,28 @@
+{
+  "tc": "1+0.02",
+  "games_per_step": 200,
+  "steps": [
+    {
+      "wins": 127,
+      "draws": 36,
+      "losses": 37,
+      "elo": 168.40212509629237,
+      "elo_lo": 123.4535390380759,
+      "elo_hi": 219.31649293913074,
+      "avg_plies": 100.165,
+      "label": "Quiescence search",
+      "feature": "Quiescence"
+    },
+    {
+      "wins": 150,
+      "draws": 44,
+      "losses": 6,
+      "elo": 315.3481662261318,
+      "elo_lo": 268.83390683472214,
+      "elo_hi": 373.07385299382855,
+      "avg_plies": 101.305,
+      "label": "MVV-LVA move ordering",
+      "feature": "Ordering"
+    }
+  ]
+}

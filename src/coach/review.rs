@@ -380,7 +380,12 @@ fn summarise(
         g("mistake"),
         g("inaccuracy")
     );
-    if let Some((k, n)) = themes.iter().max_by_key(|(_, n)| **n) {
+    // "Winning material" is the catch-all, not a theme worth naming.
+    if let Some((k, n)) = themes
+        .iter()
+        .filter(|(k, _)| k.as_str() != "advantage")
+        .max_by_key(|(_, n)| **n)
+    {
         let name = Motif::from_key(k).map(|m| m.name()).unwrap_or(k.as_str());
         s.push_str(&format!(" The theme that cost you most: {name} ({n}x)."));
     }

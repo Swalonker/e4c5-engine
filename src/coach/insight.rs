@@ -92,6 +92,8 @@ pub struct Threat {
     pub line: Vec<String>,
     /// What it wins, in pawns (or mate).
     pub wins: String,
+    /// The same in centipawns (STAKE_MATE for a mate).
+    pub gain: i32,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -113,7 +115,14 @@ pub struct Crucial {
     pub answer_san: String,
     pub answer_uci: String,
     pub motif: Option<Motif>,
+    /// How much is at stake, in centipawns (STAKE_MATE for a mate): what the
+    /// right move gains or saves compared with an ordinary move. The app
+    /// uses it to decide how loudly, and whether, to announce the moment.
+    pub stake: i32,
 }
+
+/// The stake reported when a mate is involved.
+pub const STAKE_MATE: i32 = 10_000;
 
 #[derive(Clone, Debug, Serialize)]
 pub struct Insight {
@@ -434,6 +443,7 @@ pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
                     san: line.first().cloned().unwrap_or_default(),
                     uci: t.mv.uci(),
                     wins: wins_text(&t, before),
+                    gain: if t.mate { STAKE_MATE } else { (t.score - before).max(0) },
                     line,
                 }
             });
@@ -463,6 +473,10 @@ pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
     };
     let crucial = if let Some(t) = &chance {
         let m = t.motifs.first().copied().unwrap_or(Motif::WinsMaterial);
+        let baseline = material(b)
+            + b.last_captured()
+                .map(|p| PIECE_VALUE[p.kind.idx()])
+                .unwrap_or(0);
         Some(Crucial {
             kind: CrucialKind::Chance,
             headline: if t.mate {
@@ -476,6 +490,7 @@ pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
             answer_san: to_san(b, t.mv),
             answer_uci: t.mv.uci(),
             motif: Some(m),
+            stake: if t.mate { STAKE_MATE } else { t.gain.min(t.score - baseline).max(0) },
         })
     } else if let Some(best) = forced {
         Some(Crucial {
@@ -484,6 +499,8 @@ pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
             answer_san: to_san(b, best.mv),
             answer_uci: best.mv.uci(),
             motif: None,
+            // Positional, so it weighs less than material of the same size.
+            stake: (best.score - scores[scores.len() / 2].score) / 2,
         })
     } else if legal.len() > 1 && !scores.is_empty() {
         let best = &scores[0];
@@ -502,6 +519,7 @@ pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
                 answer_san: to_san(b, best.mv),
                 answer_uci: best.mv.uci(),
                 motif: Some(t.motif),
+                stake: t.gain.min((best.score - typical).max(0)).max(if t.gain >= STAKE_MATE && best.score - typical >= 500 { STAKE_MATE } else { 0 }),
             })
         } else if losing_without {
             Some(Crucial {
@@ -514,6 +532,7 @@ pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
                 answer_san: to_san(b, best.mv),
                 answer_uci: best.mv.uci(),
                 motif: None,
+                stake: (best.score - second).max(0).min(STAKE_MATE),
             })
         } else {
             None

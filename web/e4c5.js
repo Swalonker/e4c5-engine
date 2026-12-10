@@ -42,6 +42,7 @@ export class E4C5 {
   coachMove(o) { return this.call({ cmd: "coach_move", ...o }); }
   analyse(o) { return this.call({ cmd: "analyse", ...o }); }
   moment(o) { return this.call({ cmd: "moment", ...o }); }
+  insight(o) { return this.call({ cmd: "insight", ...o }); }
   checkMoment(o) { return this.call({ cmd: "check_moment", ...o }); }
   review(o) { return this.call({ cmd: "review", ...o }); }
   recordGame(o) { return this.call({ cmd: "record_game", ...o }); }

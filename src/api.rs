@@ -55,6 +55,16 @@ enum Request {
         #[serde(default)]
         depth: Option<u32>,
     },
+    /// What is going on in the position: the facts the board can draw, and
+    /// whether this is a crucial moment.
+    Insight {
+        #[serde(default)]
+        fen: Option<String>,
+        #[serde(default)]
+        moves: Vec<String>,
+        #[serde(default)]
+        depth: Option<u32>,
+    },
     /// Did the player's move solve the moment?
     CheckMoment {
         #[serde(default)]
@@ -173,6 +183,15 @@ fn handle_inner(request: &str) -> Result<Value, String> {
             let m = moments::detect(&mut s, &mut b, &profile, depth.unwrap_or(5));
             serde_json::to_value(m).map_err(|e| e.to_string())
         }
+        Request::Insight { fen, moves, depth } => {
+            let mut b = setup(&fen, &moves)?;
+            if crate::movegen::legal_moves(&mut b).is_empty() {
+                return Err("the game is over".into());
+            }
+            let mut s = Searcher::new(SearchConfig::default(), 16);
+            let i = crate::coach::insight::insight(&mut s, &mut b, depth.unwrap_or(4));
+            serde_json::to_value(i).map_err(|e| e.to_string())
+        }
         Request::CheckMoment {
             fen,
             moves,
@@ -282,6 +301,14 @@ mod tests {
         let check = json!({"cmd":"check_moment","fen":"4k3/8/r7/3N4/8/8/8/4K3 w - - 0 1","solution":r["solution"],"played":"d5c7"});
         let c: Value = serde_json::from_str(&handle(&check.to_string())).unwrap();
         assert_eq!(c["solved"], true);
+    }
+
+    #[test]
+    fn insight_finds_the_fork() {
+        let req = json!({"cmd":"insight","fen":"r3k3/8/8/1N6/8/8/8/4K3 w - - 0 1","depth":4});
+        let r: Value = serde_json::from_str(&handle(&req.to_string())).unwrap();
+        assert_eq!(r["crucial"]["answer_uci"], "b5c7");
+        assert_eq!(r["control"].as_array().unwrap().len(), 64);
     }
 
     #[test]

@@ -23,6 +23,127 @@
       "avg_plies": 101.305,
       "label": "MVV-LVA move ordering",
       "feature": "Ordering"
+    },
+    {
+      "wins": 69,
+      "draws": 107,
+      "losses": 24,
+      "elo": 79.53375447769643,
+      "elo_lo": 47.469733941287515,
+      "elo_hi": 112.99137259366753,
+      "avg_plies": 129.14,
+      "label": "Transposition table",
+      "feature": "TT"
+    },
+    {
+      "wins": 181,
+      "draws": 9,
+      "losses": 10,
+      "elo": 442.7903646864361,
+      "elo_lo": 371.70839847059693,
+      "elo_hi": 553.4248931085818,
+      "avg_plies": 93.3,
+      "label": "Piece-square tables",
+      "feature": "EvalPST"
+    },
+    {
+      "wins": 85,
+      "draws": 60,
+      "losses": 55,
+      "elo": 52.51156585572754,
+      "elo_lo": 12.486517831490358,
+      "elo_hi": 93.97622891017423,
+      "avg_plies": 119.55,
+      "label": "Killer + history heuristics",
+      "feature": "KillersHistory"
+    },
+    {
+      "wins": 82,
+      "draws": 50,
+      "losses": 68,
+      "elo": 24.36033165250981,
+      "elo_lo": -17.258198300525883,
+      "elo_hi": 66.69224032216853,
+      "avg_plies": 126.45,
+      "label": "Principal variation search",
+      "feature": "PVS"
+    },
+    {
+      "wins": 86,
+      "draws": 46,
+      "losses": 68,
+      "elo": 31.354042247812043,
+      "elo_lo": -10.764721430721627,
+      "elo_hi": 74.41720119072312,
+      "avg_plies": 119.14,
+      "label": "Null-move pruning",
+      "feature": "NullMove"
+    },
+    {
+      "wins": 102,
+      "draws": 50,
+      "losses": 48,
+      "elo": 96.19234433420041,
+      "elo_lo": 54.63095051889136,
+      "elo_hi": 140.63955185084572,
+      "avg_plies": 121.525,
+      "label": "Late move reductions",
+      "feature": "LMR"
+    },
+    {
+      "wins": 80,
+      "draws": 54,
+      "losses": 66,
+      "elo": 24.36033165250981,
+      "elo_lo": -16.695223697271498,
+      "elo_hi": 66.10984260196967,
+      "avg_plies": 127.305,
+      "label": "Check extensions",
+      "feature": "CheckExtension"
+    },
+    {
+      "wins": 87,
+      "draws": 44,
+      "losses": 69,
+      "elo": 31.354042247812043,
+      "elo_lo": -11.039919829543962,
+      "elo_hi": 74.70498613013685,
+      "avg_plies": 138.315,
+      "label": "Pawn structure",
+      "feature": "EvalPawns"
+    },
+    {
+      "wins": 90,
+      "draws": 58,
+      "losses": 52,
+      "elo": 66.82477700555239,
+      "elo_lo": 26.53548485186461,
+      "elo_hi": 108.98040768627581,
+      "avg_plies": 136.61,
+      "label": "Mobility",
+      "feature": "EvalMobility"
+    },
+    {
+      "wins": 87,
+      "draws": 64,
+      "losses": 49,
+      "elo": 66.82477700555239,
+      "elo_lo": 27.430730320229184,
+      "elo_hi": 108.00091498406152,
+      "avg_plies": 133.665,
+      "label": "King safety",
+      "feature": "EvalKingSafety"
+    },
+    {
+      "wins": 83,
+      "draws": 64,
+      "losses": 53,
+      "elo": 52.51156585572754,
+      "elo_lo": 13.07670486355567,
+      "elo_hi": 93.34296133022903,
+      "avg_plies": 139.615,
+      "label": "Bishop pair, rooks on open files",
+      "feature": "EvalPieces"
     }
   ]
 }

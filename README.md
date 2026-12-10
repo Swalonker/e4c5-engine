@@ -42,7 +42,26 @@ In a GUI, set `UCI_LimitStrength = true` and `UCI_Elo` to play the coach at a le
 
 How much is each textbook idea actually worth? The engine has a switch for every search and evaluation feature. The ladder starts from plain alpha-beta with material-only evaluation and switches on one idea at a time. Each step plays a match against the step before it, so each number is the value of that one idea on top of everything before it.
 
-LADDER_TABLE
+| Step | Idea switched on | Elo gain (95% CI) | W / D / L |
+|---:|---|---:|---:|
+| 1 | Quiescence search | +168 (+123 to +219) | 127 / 36 / 37 |
+| 2 | MVV-LVA move ordering | +315 (+269 to +373) | 150 / 44 / 6 |
+| 3 | Transposition table | +80 (+47 to +113) | 69 / 107 / 24 |
+| 4 | Piece-square tables | +443 (+372 to +553) | 181 / 9 / 10 |
+| 5 | Killer + history heuristics | +53 (+12 to +94) | 85 / 60 / 55 |
+| 6 | Principal variation search | +24 (-17 to +67) | 82 / 50 / 68 |
+| 7 | Null-move pruning | +31 (-11 to +74) | 86 / 46 / 68 |
+| 8 | Late move reductions | +96 (+55 to +141) | 102 / 50 / 48 |
+| 9 | Check extensions | +24 (-17 to +66) | 80 / 54 / 66 |
+| 10 | Pawn structure | +31 (-11 to +75) | 87 / 44 / 69 |
+| 11 | Mobility | +67 (+27 to +109) | 90 / 58 / 52 |
+| 12 | King safety | +67 (+27 to +108) | 87 / 64 / 49 |
+| 13 | Bishop pair, rooks on open files | +53 (+13 to +93) | 83 / 64 / 53 |
+| | **Total over plain alpha-beta** | **+1452** | |
+
+200 games per step at 1+0.02 seconds per game, 4 games in parallel on one machine.
+
+**Absolute strength.** At full strength e4c5 scored 18 wins, 12 draws and 30 losses against Stockfish 16 limited to UCI_Elo 2500 (2+0.05). That puts it at about **2430** on Stockfish's scale (95% CI 2345 to 2507).
 
 Some things stand out:
 
@@ -72,7 +91,19 @@ Does level 1400 really play like a 1400? Each level from 1400 up played Stockfis
 
 <p align="center"><img src="docs/calibration.png" width="480" alt="Nominal coach level against measured Elo"></p>
 
-CALIBRATION_NOTE
+| Level | Measured Elo | 95% CI | Measured against |
+|---:|---:|---|---|
+| 600 | 733 | 606 to 830 | coach 800 |
+| 800 | 880 | 722 to 982 | coach 1000 |
+| 1000 | 1108 | 998 to 1210 | coach 1200 |
+| 1200 | 1142 | 960 to 1244 | coach 1400 |
+| 1400 | 1461 | 1365 to 1569 | stockfish 1400 |
+| 1600 | 1617 | 1514 to 1724 | stockfish 1600 |
+| 1800 | 1817 | 1723 to 1914 | stockfish 1800 |
+| 2000 | 2035 | 1935 to 2141 | stockfish 2000 |
+| 2200 | 2289 | 2201 to 2390 | stockfish 2200 |
+
+From 1400 to 2200 the levels land within about 60 Elo of their target. Below Stockfish's range the chain is less precise: 40 games per level give intervals of about ±120 Elo, and the errors add up down the chain. The first version was badly off there (level 800 measured about 550, level 1200 about 1450). That was fixed by changing what a weak level looks at at a glance (the static evaluation, which doesn't even see the reply capture) and re-tuning blindness, then measuring again. Stockfish's UCI_Elo scale was fitted at longer time controls than these fast games, so treat the absolute numbers as approximate.
 
 ### Adapting to you
 
@@ -108,7 +139,7 @@ Every position is searched once. Moves are classified by lost winning chances, t
 ```json
 { "number": "12.", "san": "Qxf3?!", "class": "inaccuracy",
   "explanation": "Qxf3 leaves your queen on f3 hanging. Better was Ke2.",
-  "best_line": ["Ke2", "Qf5", "Qa4+", "c6", "..."] }
+  "best_line": ["Ke2", "Nxh2", "Ke1", "Nf3+"] }
 ```
 
 ### Profile (`coach/profile.rs`)
@@ -151,7 +182,13 @@ node web/test.mjs         # WebAssembly build, end to end
 - **Coaching:** motif detection, tactic vs recapture, level parameters, puzzle-moment matching and answer checking, review wording, and profile updates.
 - **CI** (GitHub Actions): fmt, clippy with warnings as errors, tests, bench, the WebAssembly build and the Node smoke test.
 
-BENCH_TABLE
+| Benchmark | Result |
+|---|---|
+| `e4c5 perft 6` (start position) | 119,060,324 nodes, about 24 M nodes/s |
+| `e4c5 bench 9` (12 positions, depth 9) | 2.35 M nodes at about 2.0 M nodes/s |
+| WebAssembly build | 448 KB, the same coach API in the browser |
+
+Single thread on a 4-core cloud VM.
 
 ## Reproducing the measurements
 

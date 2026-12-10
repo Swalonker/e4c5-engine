@@ -46,10 +46,10 @@ pub struct LevelParams {
 // against Stockfish's UCI_Elo levels, see `tools/calibrate.py` and the README.
 type Row = (u32, u32, f64, f64, i32, i32);
 const TABLE: [Row; 9] = [
-    (600, 2, 60.0, 0.85, 900, 400),
-    (800, 2, 50.0, 0.7, 700, 350),
-    (1000, 2, 40.0, 0.6, 500, 300),
-    (1200, 3, 30.0, 0.5, 350, 250),
+    (600, 2, 50.0, 0.65, 800, 400),
+    (800, 2, 45.0, 0.5, 650, 350),
+    (1000, 2, 45.0, 0.7, 550, 300),
+    (1200, 2, 35.0, 0.6, 420, 250),
     (1400, 3, 25.0, 0.4, 250, 200),
     (1600, 4, 18.0, 0.3, 160, 150),
     (1800, 5, 12.0, 0.2, 100, 100),
@@ -207,9 +207,9 @@ pub fn choose_move(
         return finish(&best, ChoiceKind::Best, None);
     }
 
-    // 1. Coaching moments.
+    // 1. Coaching moments (skipped when the clock is short).
     if let Some(p) = profile {
-        if rng.next_f64() < steer.rate {
+        if rng.next_f64() < steer.rate && searcher.deadline_used() < 0.4 {
             if let Some((rs, kind, motif)) = steer_move(searcher, b, &scores, level, p, steer, rng)
             {
                 return finish(&rs, kind, Some(motif));

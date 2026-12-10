@@ -230,6 +230,12 @@ pub fn run() {
                     // Coach mode: pick a level-appropriate move (fast, synchronous).
                     let level = params_for(opts.elo);
                     let mut b = board.clone();
+                    // Respect the clock: a human-level move needs no more than its share of it.
+                    s.set_deadline(
+                        limits
+                            .hard_ms
+                            .map(|h| h.min(limits.soft_ms.unwrap_or(h) * 2)),
+                    );
                     let c = choose_move(
                         &mut s,
                         &mut b,
@@ -248,6 +254,7 @@ pub fn run() {
                         println!("info string coach {:?} {}", c.kind, m.key());
                     }
                     println!("bestmove {}", c.mv.uci());
+                    s.set_deadline(None);
                     searcher = Some(s);
                     continue;
                 }

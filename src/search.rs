@@ -247,6 +247,8 @@ pub struct Searcher {
     node_limit: Option<u64>,
     /// Root moves to exclude (used to find the second best move etc.).
     pub excluded_root: Vec<Move>,
+    /// Time budget for `score_root_moves` calls: (start, ms).
+    deadline: Option<(Clock, u64)>,
 }
 
 impl Searcher {
@@ -266,7 +268,21 @@ impl Searcher {
             hard_ms: None,
             node_limit: None,
             excluded_root: Vec::new(),
+            deadline: None,
         }
+    }
+
+    /// Gives the coach's move choice (`score_root_moves` calls) a time budget
+    /// starting now; `None` removes it.
+    pub fn set_deadline(&mut self, ms: Option<u64>) {
+        self.deadline = ms.map(|m| (Clock::start(), m));
+    }
+
+    /// Fraction of the deadline already used (0 without a deadline).
+    pub fn deadline_used(&self) -> f64 {
+        self.deadline
+            .map(|(c, ms)| c.elapsed_ms() as f64 / ms.max(1) as f64)
+            .unwrap_or(0.0)
     }
 
     pub fn stop_handle(&self) -> Arc<AtomicBool> {
@@ -380,6 +396,11 @@ impl Searcher {
     pub fn score_root_moves(&mut self, b: &mut Board, depth: u32, margin: i32) -> Vec<RootScore> {
         self.stop.store(false, Ordering::Relaxed);
         self.aborted = false;
+        // With a deadline (see `set_deadline`) depth 1 always completes, and
+        // deeper iterations are abandoned when time runs out.
+        let deadline = self
+            .deadline
+            .map(|(start, ms)| ms.saturating_sub(start.elapsed_ms()));
         self.clock = Clock::start();
         self.hard_ms = None;
         self.node_limit = None;
@@ -394,6 +415,16 @@ impl Searcher {
             })
             .collect();
         for d in 1..=depth.max(1) {
+            if d > 1 {
+                if let Some(left) = deadline {
+                    // The next iteration costs several times this one.
+                    if self.clock.elapsed_ms() * 4 > left {
+                        break;
+                    }
+                    self.hard_ms = Some(left);
+                }
+            }
+            let previous = scores.clone();
             // Search the previous best first so the window is tight.
             scores.sort_by_key(|s| std::cmp::Reverse(s.score));
             let mut best = -INF;
@@ -408,8 +439,17 @@ impl Searcher {
                 rs.score = s;
                 rs.exact = s > alpha || best == -INF;
                 best = best.max(s);
+                if self.aborted {
+                    break;
+                }
+            }
+            if self.aborted {
+                scores = previous;
+                self.aborted = false;
+                break;
             }
         }
+        self.hard_ms = None;
         scores.sort_by_key(|s| std::cmp::Reverse(s.score));
         scores
     }

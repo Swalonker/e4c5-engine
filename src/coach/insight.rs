@@ -8,13 +8,15 @@
 //! Every fact is something a player can learn to see for themselves over the
 //! board; the engine only decides which ones matter right now.
 
-use super::analysis::{find_tactic, material, Tactic};
+use super::analysis::{material, Tactic};
+use super::motifs::classify;
 use super::motifs::Motif;
 use crate::bitboard::*;
 use crate::board::Board;
 use crate::eval::PIECE_VALUE;
 use crate::movegen::legal_moves;
 use crate::san::to_san;
+use crate::search::RootScore;
 use crate::search::{Searcher, INF, MATE_BOUND};
 use crate::types::*;
 use serde::Serialize;
@@ -296,6 +298,52 @@ fn wins_text(t: &Tactic, before: i32) -> String {
     }
 }
 
+/// How much a crucial idea must win, over the material on the board (cp).
+const CRUCIAL_WIN: i32 = 150;
+/// How much better than an ordinary move it must be, so it can be missed (cp).
+const CRUCIAL_EDGE: i32 = 150;
+
+/// A winning idea for the side to move, judged more loosely than a puzzle:
+/// it need not be the only good move (two pieces may take the same hanging
+/// queen), but it must win material or mate, and an ordinary move must miss it.
+fn winning_idea(b: &mut Board, scores: &[RootScore]) -> Option<Tactic> {
+    let best = scores.first()?;
+    if scores.len() < 2 {
+        return None;
+    }
+    let mate = best.score >= MATE_BOUND;
+    let typical = scores[scores.len() / 2].score;
+    let baseline = material(b)
+        + b.last_captured()
+            .map(|p| PIECE_VALUE[p.kind.idx()])
+            .unwrap_or(0);
+    let wins = best.score - baseline >= CRUCIAL_WIN;
+    if !(mate && typical < MATE_BOUND) && !(wins && best.score - typical >= CRUCIAL_EDGE) {
+        return None;
+    }
+    Some(Tactic {
+        mv: best.mv,
+        pv: best.pv.clone(),
+        gain: best.score - typical,
+        score: best.score,
+        mate,
+        motifs: classify(b, &best.pv, mate),
+    })
+}
+
+fn idea_for_side_to_move(
+    searcher: &mut Searcher,
+    b: &mut Board,
+    depth: u32,
+) -> (Vec<RootScore>, Option<Tactic>) {
+    if legal_moves(b).len() < 2 {
+        return (Vec::new(), None);
+    }
+    let scores = searcher.score_root_moves(b, depth, 300);
+    let t = winning_idea(b, &scores);
+    (scores, t)
+}
+
 /// Everything the board should be able to show for the side to move.
 /// `depth` is used for the tactic and threat searches.
 pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
@@ -367,9 +415,9 @@ pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
     } else {
         let before = -material(b);
         b.make_null();
-        let t = find_tactic(searcher, b, depth.min(4));
+        let (_, t) = idea_for_side_to_move(searcher, b, depth.min(4));
         let out = t
-            .filter(|t| t.mate || t.score - before >= super::analysis::TACTIC_GAIN)
+            .filter(|t| t.mate || t.score - before >= CRUCIAL_WIN)
             .map(|t| {
                 let line = san_line(b, &t.pv, 4);
                 Threat {
@@ -385,7 +433,7 @@ pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
     };
 
     // Your chance, and how many moves are good.
-    let chance = find_tactic(searcher, b, depth);
+    let (scores, chance) = idea_for_side_to_move(searcher, b, depth);
     let crucial = if let Some(t) = &chance {
         let m = t.motifs.first().copied().unwrap_or(Motif::WinsMaterial);
         Some(Crucial {
@@ -399,12 +447,17 @@ pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
             answer_uci: t.mv.uci(),
             motif: Some(m),
         })
-    } else if legal.len() > 1 {
-        let scores = searcher.score_root_moves(b, depth.min(5), 250);
+    } else if legal.len() > 1 && !scores.is_empty() {
         let best = &scores[0];
         let second = scores.get(1).map(|s| s.score).unwrap_or(-INF);
-        let losing_without = best.score - second >= 200 && best.score > -MATE_BOUND;
-        if let Some(t) = &threat {
+        let typical = scores[scores.len() / 2].score;
+        // Only one move holds, or (in check) the way out matters a lot.
+        let losing_without = best.score > -MATE_BOUND
+            && (best.score - second >= 200
+                || (b.in_check() && best.score - typical >= CRUCIAL_EDGE));
+        // A threat counts when an ordinary move would let it happen.
+        let missable = best.score - typical >= CRUCIAL_EDGE;
+        if let Some(t) = threat.as_ref().filter(|_| missable) {
             Some(Crucial {
                 kind: CrucialKind::Danger,
                 headline: format!("Danger! They threaten {} ({}).", t.san, t.motif.name()),
@@ -415,7 +468,11 @@ pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
         } else if losing_without {
             Some(Crucial {
                 kind: CrucialKind::OnlyMove,
-                headline: "Careful: only one move holds the position here.".into(),
+                headline: if b.in_check() && best.score - second < 200 {
+                    "Careful: you are in check, and how you get out matters.".into()
+                } else {
+                    "Careful: only one move holds the position here.".into()
+                },
                 answer_san: to_san(b, best.mv),
                 answer_uci: best.mv.uci(),
                 motif: None,
@@ -518,5 +575,31 @@ mod tests {
         assert!(i.loose.is_empty());
         assert_eq!(i.control.len(), 64);
         assert_eq!(i.kings.len(), 2);
+    }
+}
+
+#[cfg(test)]
+mod crucial_tests {
+    use super::*;
+    use crate::search::SearchConfig;
+
+    fn crucial(fen: &str) -> Option<Crucial> {
+        let mut b = Board::from_fen(fen).unwrap();
+        let mut s = Searcher::new(SearchConfig::default(), 8);
+        insight(&mut s, &mut b, 4).crucial
+    }
+
+    #[test]
+    fn hanging_queen_two_takers_is_a_chance() {
+        // Black's queen on d4 can be taken by the knight and the queen.
+        let c = crucial("4k3/8/8/8/3q4/2N5/8/3QK3 w - - 0 1").expect("crucial");
+        assert!(matches!(c.kind, CrucialKind::Chance));
+    }
+
+    #[test]
+    fn attacked_queen_is_danger() {
+        // The white queen on d4 is attacked by a knight and a bishop.
+        let c = crucial("4k3/8/2n5/8/3Q4/8/6b1/4K3 w - - 0 1");
+        assert!(c.is_some());
     }
 }

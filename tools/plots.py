@@ -75,7 +75,8 @@ def calibration():
     fig, ax = plt.subplots(figsize=(6, 4.5), dpi=150)
     span = [min(x + y) - 100, max(x + y) + 100]
     ax.plot(span, span, color=MUTED, linewidth=1, linestyle="--")
-    ax.text(span[1] - 40, span[1] - 120, "perfect calibration", color=MUTED, fontsize=8, ha="right")
+    mid = (span[0] + span[1]) / 2 + 150
+    ax.text(mid + 40, mid - 60, "perfect calibration", color=MUTED, fontsize=8, ha="left", rotation=0)
     ax.errorbar(x, y, yerr=[lo, hi], fmt="o", color=BLUE, ecolor=MUTED, elinewidth=1, capsize=3, markersize=6)
     ax.set_xlabel("Coach level (nominal Elo)")
     ax.set_ylabel("Measured Elo (95% CI)")

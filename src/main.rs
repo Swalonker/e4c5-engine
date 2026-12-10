@@ -108,7 +108,16 @@ fn main() {
                     continue;
                 };
                 let fen = g.start_fen.clone().unwrap_or_else(|| START_FEN.to_string());
-                match review_game(&fen, &g.moves, color, &player, &ReviewOptions { depth }) {
+                match review_game(
+                    &fen,
+                    &g.moves,
+                    color,
+                    &player,
+                    &ReviewOptions {
+                        depth,
+                        all_moves: false,
+                    },
+                ) {
                     Ok(r) => {
                         update_profile(&mut profile, &r);
                         out.push(r);

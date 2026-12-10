@@ -86,6 +86,8 @@ enum Request {
         depth: Option<u32>,
         #[serde(default)]
         profile: Option<Profile>,
+        #[serde(default)]
+        all_moves: bool,
     },
     /// Updates the profile's rating after a game and returns the next level.
     RecordGame {
@@ -220,6 +222,7 @@ fn handle_inner(request: &str) -> Result<Value, String> {
             player,
             depth,
             profile,
+            all_moves,
         } => {
             let c = if color.eq_ignore_ascii_case("black") {
                 Color::Black
@@ -233,6 +236,7 @@ fn handle_inner(request: &str) -> Result<Value, String> {
                 &player,
                 &ReviewOptions {
                     depth: depth.unwrap_or(8),
+                    all_moves,
                 },
             )?;
             let mut v = serde_json::to_value(&r).map_err(|e| e.to_string())?;
@@ -309,6 +313,19 @@ mod tests {
         let r: Value = serde_json::from_str(&handle(&req.to_string())).unwrap();
         assert_eq!(r["crucial"]["answer_uci"], "b5c7");
         assert_eq!(r["control"].as_array().unwrap().len(), 64);
+    }
+
+    #[test]
+    fn full_review_covers_both_sides() {
+        let req = json!({"cmd":"review","moves":["e4","e5","Bc4","Nc6","Qh5","Nf6","Qxf7#"],"color":"black","depth":4,"all_moves":true});
+        let r: Value = serde_json::from_str(&handle(&req.to_string())).unwrap();
+        assert_eq!(r["moves"].as_array().unwrap().len(), 7);
+        assert_eq!(r["evals"].as_array().unwrap().len(), 8);
+        assert!(
+            r["accuracy_by_side"]["white"].as_f64().unwrap()
+                > r["accuracy_by_side"]["black"].as_f64().unwrap()
+        );
+        assert_eq!(r["moves"][5]["class"], "blunder");
     }
 
     #[test]

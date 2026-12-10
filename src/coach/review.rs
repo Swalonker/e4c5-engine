@@ -67,6 +67,10 @@ pub struct MoveReview {
     /// The tactic the move allowed the opponent.
     pub allowed: Vec<Motif>,
     pub explanation: String,
+    /// "white" or "black": who played the move.
+    pub mover: String,
+    /// True for the reviewed player's own moves.
+    pub mine: bool,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -82,15 +86,24 @@ pub struct GameReview {
     /// Indexes into `moves` of the three most costly moments.
     pub key_moments: Vec<usize>,
     pub summary: String,
+    /// Evaluation of every position, White's point of view (cp, mates as ±2000).
+    pub evals: Vec<i32>,
+    /// Accuracy of each side ("white", "black"), when every move is reviewed.
+    pub accuracy_by_side: BTreeMap<String, f64>,
 }
 
 pub struct ReviewOptions {
     pub depth: u32,
+    /// Review the opponent's moves too (for a full game analysis).
+    pub all_moves: bool,
 }
 
 impl Default for ReviewOptions {
     fn default() -> Self {
-        ReviewOptions { depth: 8 }
+        ReviewOptions {
+            depth: 8,
+            all_moves: false,
+        }
     }
 }
 
@@ -234,12 +247,16 @@ pub fn review_game(
     let mut counts: BTreeMap<String, usize> = BTreeMap::new();
     let mut accuracy_sum = 0.0;
     let mut n_player = 0;
+    let mut side_sum = [0.0f64; 2];
+    let mut side_n = [0usize; 2];
 
     for (i, &m) in parsed.iter().enumerate() {
-        if b.side != player_color {
+        let mine = b.side == player_color;
+        if !mine && !opts.all_moves {
             b.make_move(m);
             continue;
         }
+        let mover = b.side;
         let before = evals[i];
         let after = -evals[i + 1];
         let best = bests[i].clone();
@@ -306,15 +323,19 @@ pub fn review_game(
             .as_ref()
             .map(|(t, _)| t.motifs.clone())
             .unwrap_or_default();
-        for mo in mv_missed.iter().chain(mv_allowed.iter()) {
-            *themes.entry(mo.key().to_string()).or_default() += 1;
-        }
-        *counts
-            .entry(format!("{:?}", class).to_lowercase())
-            .or_default() += 1;
         let acc = (103.1668 * (-0.04354 * drop * 100.0).exp() - 3.1669).clamp(0.0, 100.0);
-        accuracy_sum += acc;
-        n_player += 1;
+        side_sum[mover.idx()] += acc;
+        side_n[mover.idx()] += 1;
+        if mine {
+            for mo in mv_missed.iter().chain(mv_allowed.iter()) {
+                *themes.entry(mo.key().to_string()).or_default() += 1;
+            }
+            *counts
+                .entry(format!("{:?}", class).to_lowercase())
+                .or_default() += 1;
+            accuracy_sum += acc;
+            n_player += 1;
+        }
 
         reviews.push(MoveReview {
             ply: i,
@@ -330,13 +351,19 @@ pub fn review_game(
             missed: mv_missed,
             allowed: mv_allowed,
             explanation,
+            mover: if mover == Color::White {
+                "white".into()
+            } else {
+                "black".into()
+            },
+            mine,
         });
         b.make_move(m);
     }
 
     // Key moments: the biggest drops in winning chances.
     let mut order: Vec<usize> = (0..reviews.len())
-        .filter(|&i| reviews[i].class >= Class::Inaccuracy)
+        .filter(|&i| reviews[i].mine && reviews[i].class >= Class::Inaccuracy)
         .collect();
     order.sort_by(|&a, &c| {
         let da = win_chance(reviews[a].eval_before) - win_chance(reviews[a].eval_after);
@@ -352,6 +379,26 @@ pub fn review_game(
         100.0
     };
     let summary = summarise(&counts, &themes, accuracy);
+    // Every position from White's side, for the evaluation graph.
+    let evals_white: Vec<i32> = evals
+        .iter()
+        .enumerate()
+        .map(|(i, &e)| {
+            let e = e.clamp(-2000, 2000);
+            if (i % 2 == 0) == start_white {
+                e
+            } else {
+                -e
+            }
+        })
+        .collect();
+    let mut accuracy_by_side = BTreeMap::new();
+    for (c, name) in [(Color::White, "white"), (Color::Black, "black")] {
+        if side_n[c.idx()] > 0 {
+            let a = side_sum[c.idx()] / side_n[c.idx()] as f64;
+            accuracy_by_side.insert(name.to_string(), (a * 10.0).round() / 10.0);
+        }
+    }
     Ok(GameReview {
         player: player_name.to_string(),
         color: if player_color == Color::White {
@@ -365,6 +412,8 @@ pub fn review_game(
         moves: reviews,
         key_moments: order,
         summary,
+        evals: evals_white,
+        accuracy_by_side,
     })
 }
 
@@ -395,7 +444,7 @@ fn summarise(
 /// Feeds a review into the player's profile: themes they went wrong with
 /// count as weaknesses, tactics they found count as strengths.
 pub fn update_profile(p: &mut Profile, review: &GameReview) {
-    for mv in &review.moves {
+    for mv in review.moves.iter().filter(|m| m.mine) {
         for m in mv.missed.iter().chain(mv.allowed.iter()) {
             p.observe(*m, true);
         }
@@ -418,7 +467,10 @@ mod tests {
             &moves("e4 e5 Bc4 Nc6 Qh5 Nf6 Qxf7#"),
             Color::Black,
             "me",
-            &ReviewOptions { depth: 5 },
+            &ReviewOptions {
+                depth: 5,
+                ..Default::default()
+            },
         )
         .unwrap();
         let nf6 = r.moves.iter().find(|m| m.san.starts_with("Nf6")).unwrap();
@@ -436,7 +488,10 @@ mod tests {
             &moves("e4 e5 Nf3 Qh4"),
             Color::Black,
             "me",
-            &ReviewOptions { depth: 5 },
+            &ReviewOptions {
+                depth: 5,
+                ..Default::default()
+            },
         )
         .unwrap();
         let q = r.moves.last().unwrap();

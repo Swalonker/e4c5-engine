@@ -302,6 +302,15 @@ fn wins_text(t: &Tactic, before: i32) -> String {
 const CRUCIAL_WIN: i32 = 150;
 /// How much better than an ordinary move it must be, so it can be missed (cp).
 const CRUCIAL_EDGE: i32 = 150;
+/// An attacking chance before any material falls: the best move must leave
+/// you at least this well off (cp) ...
+const FORCE_GOOD: i32 = 120;
+/// ... and an ordinary move must throw away at least this much of it (cp).
+const FORCE_EDGE: i32 = 200;
+/// Extra plies for the chance search, so a win shows a few moves early.
+const CHANCE_EXTRA: u32 = 2;
+/// Time limit for that deeper search (ms); it stops at a shallower depth.
+const CHANCE_MS: u64 = 1200;
 
 /// A winning idea for the side to move, judged more loosely than a puzzle:
 /// it need not be the only good move (two pieces may take the same hanging
@@ -432,8 +441,26 @@ pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
         out
     };
 
-    // Your chance, and how many moves are good.
-    let (scores, chance) = idea_for_side_to_move(searcher, b, depth);
+    // Your chance, and how many moves are good. Searched a little deeper,
+    // so a win of material shows up a few moves before it happens.
+    searcher.set_deadline(Some(CHANCE_MS));
+    let (scores, chance) = idea_for_side_to_move(searcher, b, depth + CHANCE_EXTRA);
+    searcher.set_deadline(None);
+    // No material yet, but one move forces a clearly better position.
+    let forced = if chance.is_none() && scores.len() > 1 {
+        let best = &scores[0];
+        let typical = scores[scores.len() / 2].score;
+        // Count a piece just taken as yours, so a plain recapture is no chance.
+        let baseline = material(b)
+            + b.last_captured()
+                .map(|p| PIECE_VALUE[p.kind.idx()])
+                .unwrap_or(0);
+        (best.score >= FORCE_GOOD
+            && best.score - baseline.max(0) >= FORCE_GOOD && best.score < MATE_BOUND && best.score - typical >= FORCE_EDGE)
+            .then(|| best.clone())
+    } else {
+        None
+    };
     let crucial = if let Some(t) = &chance {
         let m = t.motifs.first().copied().unwrap_or(Motif::WinsMaterial);
         Some(Crucial {
@@ -449,6 +476,14 @@ pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
             answer_san: to_san(b, t.mv),
             answer_uci: t.mv.uci(),
             motif: Some(m),
+        })
+    } else if let Some(best) = forced {
+        Some(Crucial {
+            kind: CrucialKind::Chance,
+            headline: "Attacking chance: you can force a better position here.".into(),
+            answer_san: to_san(b, best.mv),
+            answer_uci: best.mv.uci(),
+            motif: None,
         })
     } else if legal.len() > 1 && !scores.is_empty() {
         let best = &scores[0];

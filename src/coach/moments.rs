@@ -176,12 +176,35 @@ pub fn is_solved(searcher: &mut Searcher, b: &mut Board, moment: &Moment, played
     if played == moment.solution {
         return true;
     }
-    let scores = searcher.score_root_moves(b, 4, 50);
+    // Every move gets an exact score, so a good second choice can be judged.
+    let scores = searcher.score_root_moves(b, 4, 2_000);
     let best = scores[0].score;
+    let typical = scores[scores.len() / 2].score;
     scores
         .iter()
-        .any(|s| s.mv == played && s.exact && best - s.score <= 30)
+        .any(|s| s.mv == played && good_enough(best, typical, s.score))
 }
+
+/// Winning chances (0..1) for a score in centipawns, as on Lichess.
+fn win_chance(cp: i32) -> f64 {
+    let cp = cp.clamp(-1000, 1000) as f64;
+    1.0 / (1.0 + (-0.003_682_08 * cp).exp())
+}
+
+/// A move other than the best one still counts when it loses only a little
+/// of the winning chances, or when it is clearly winning too and keeps at
+/// least half of what the best move gains over an ordinary move (winning a
+/// rook with a fork when the queen was there to take).
+fn good_enough(best: i32, typical: i32, score: i32) -> bool {
+    best - score <= 30
+        || win_chance(best) - win_chance(score) <= ACCEPT_DROP
+        || (score >= ACCEPT_WINNING && 2 * (score - typical) >= best - typical)
+}
+
+/// A score this good (cp) is winning whatever the best move was.
+const ACCEPT_WINNING: i32 = 300;
+/// Largest loss of winning chances still accepted (0..1).
+const ACCEPT_DROP: f64 = 0.08;
 
 #[cfg(test)]
 mod tests {
@@ -225,5 +248,27 @@ mod tests {
         let mut b = Board::from_fen("4k3/8/r7/3N4/8/8/8/4K3 w - - 0 1").unwrap();
         let mut s = Searcher::new(SearchConfig::default(), 4);
         assert!(detect(&mut s, &mut b, &p, 4).is_none());
+    }
+
+    #[test]
+    fn another_clearly_winning_move_counts() {
+        // Bg5 is the engine's move, but the fork Nxc7+ wins the rook and counts too.
+        let fen = "r3k2r/ppp3pp/2n5/2QN3q/4P3/7P/PPP2PP1/R1Bb1RK1 w kq - 0 1";
+        let mut b = Board::from_fen(fen).unwrap();
+        let mut s = Searcher::new(SearchConfig::default(), 4);
+        let sol = parse_uci_move(&mut b, "c1g5").unwrap();
+        let m = Moment {
+            puzzle_id: String::new(),
+            motif: Motif::WinsMaterial,
+            similarity: 0.0,
+            solution: sol,
+            line: vec![sol],
+            announcement: String::new(),
+            hint: String::new(),
+        };
+        let fork = parse_uci_move(&mut b, "d5c7").unwrap();
+        assert!(is_solved(&mut s, &mut b, &m, fork));
+        let quiet = parse_uci_move(&mut b, "a2a3").unwrap();
+        assert!(!is_solved(&mut s, &mut b, &m, quiet));
     }
 }

@@ -65,6 +65,17 @@ fn main() {
             let ms = start.elapsed().as_millis().max(1) as u64;
             println!("{} nodes {} nps", total, total * 1000 / ms);
         }
+        Some("api") => {
+            // One JSON request per stdin line, one JSON answer per line.
+            use std::io::BufRead;
+            for line in std::io::stdin().lock().lines() {
+                let line = line.expect("stdin");
+                if line.trim().is_empty() {
+                    continue;
+                }
+                println!("{}", e4c5_engine::api::handle(&line));
+            }
+        }
         Some("perft") => {
             let depth = args.get(1).and_then(|d| d.parse().ok()).unwrap_or(5);
             let fen = if args.len() > 2 {

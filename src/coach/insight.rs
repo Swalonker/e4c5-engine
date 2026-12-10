@@ -441,7 +441,10 @@ pub fn insight(searcher: &mut Searcher, b: &mut Board, depth: u32) -> Insight {
             headline: if t.mate {
                 "There is a checkmate for you!".into()
             } else {
-                format!("You have a winning idea: a {}.", m.name())
+                match m {
+                    Motif::WinsMaterial => "You can win material here.".into(),
+                    _ => format!("You have a winning idea: a {}.", m.name()),
+                }
             },
             answer_san: to_san(b, t.mv),
             answer_uci: t.mv.uci(),
